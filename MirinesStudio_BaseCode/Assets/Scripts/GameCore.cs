@@ -57,47 +57,7 @@ namespace MirinesStudio
 
         public static event Action<GameCoreState> OnStateChanged;
 
-        public static bool GetIsCoreReady() => State == GameCoreState.CoreReady || State == GameCoreState.LoadingScene || State == GameCoreState.Ready;
-        public static bool GetIsSessionReady() => State == GameCoreState.Ready;
-        public static bool GetIsAllReady() => State == GameCoreState.Ready;
-
         // ----- Init -----
-
-        public T Get<T>() where T : BaseManager
-        {
-            var type = typeof(T);
-            return dicManagers.ContainsKey(type) ? dicManagers[type] as T : null;
-        }
-
-        private IGameVersionSource GetVersionSource()
-        {
-            foreach (BaseManager manager in dicManagers.Values)
-            {
-                if (manager != null && manager is IGameVersionSource source)
-                    return source;
-            }
-            return null;
-        }
-
-        private IAdService GetAdService()
-        {
-            foreach (BaseManager manager in dicManagers.Values)
-            {
-                if (manager != null && manager is IAdService service)
-                    return service;
-            }
-            return null;
-        }
-
-        private IIapService GetIapService()
-        {
-            foreach (BaseManager manager in dicManagers.Values)
-            {
-                if (manager != null && manager is IIapService service)
-                    return service;
-            }
-            return null;
-        }
 
         private void Start()
         {
@@ -190,7 +150,64 @@ namespace MirinesStudio
 
         // ----- Set -----
 
+        internal static void SetState(GameCoreState state)
+        {
+            if (State == state)
+                return;
+
+            State = state;
+            OnStateChanged?.Invoke(State);
+        }
+
+        internal static void SetFailure(Exception exception)
+        {
+            InitializationException = exception;
+            SetState(GameCoreState.Failed);
+        }
+
         // ----- Get -----
+
+        public static bool GetIsCoreReady() => State == GameCoreState.CoreReady || State == GameCoreState.LoadingScene || State == GameCoreState.Ready;
+
+        public static bool GetIsSessionReady() => State == GameCoreState.Ready;
+
+        public static bool GetIsAllReady() => State == GameCoreState.Ready;
+
+        public T Get<T>() where T : BaseManager
+        {
+            var type = typeof(T);
+            return dicManagers.ContainsKey(type) ? dicManagers[type] as T : null;
+        }
+
+        private IGameVersionSource GetVersionSource()
+        {
+            foreach (BaseManager manager in dicManagers.Values)
+            {
+                if (manager != null && manager is IGameVersionSource source)
+                    return source;
+            }
+            return null;
+        }
+
+        private IAdService GetAdService()
+        {
+            foreach (BaseManager manager in dicManagers.Values)
+            {
+                if (manager != null && manager is IAdService service)
+                    return service;
+            }
+            return null;
+        }
+
+        private IIapService GetIapService()
+        {
+            foreach (BaseManager manager in dicManagers.Values)
+            {
+                if (manager != null && manager is IIapService service)
+                    return service;
+            }
+            return null;
+        }
 
         // ----- Main -----
 
@@ -228,21 +245,6 @@ namespace MirinesStudio
 
             if (State == GameCoreState.Failed)
                 throw new InvalidOperationException("GameCore initialization failed.", InitializationException);
-        }
-
-        internal static void SetState(GameCoreState state)
-        {
-            if (State == state)
-                return;
-
-            State = state;
-            OnStateChanged?.Invoke(State);
-        }
-
-        internal static void SetFailure(Exception exception)
-        {
-            InitializationException = exception;
-            SetState(GameCoreState.Failed);
         }
 
     }

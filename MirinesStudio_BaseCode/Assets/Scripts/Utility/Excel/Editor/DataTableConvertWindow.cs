@@ -11,29 +11,122 @@ namespace MirinesStudio
 {
     public class DataTableConvertWindow : EditorWindow
     {
+
+        // ----- Param -----
+
         // ----- Fixed paths (Asset paths) -----
         private const string DataTableAssetRoot = "Assets/DataTable";
         private static readonly string ExcelAssetPath = $"{DataTableAssetRoot}";
         private const string CsvOutAssetPath = "Assets/Resources/CSV";
         private const string TsvOutAssetPath = "Assets/Resources/TSV";
 
-        // 절대 경로 변환 헬퍼 (Assets → OS 절대 경로)
-        private static string AbsPathFromAsset(string assetPath)
-            => Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
-
         // 기존 필드 중 경로 관련은 정리
         private static readonly StringBuilder sbSuccess = new StringBuilder();
         private static readonly StringBuilder sbFail = new StringBuilder();
         private readonly StringBuilder sbProgress = new StringBuilder();
 
-        private static string EscapeCsv(string value)
-        {
-            if (string.IsNullOrEmpty(value))
-                return string.Empty;
+        // ----- Init -----
 
-            value = value.Replace("\r\n", "\\n").Replace("\r", "\\n").Replace("\n", "\\n");
-            bool requiresQuotes = value.IndexOf(',') >= 0 || value.IndexOf('"') >= 0;
-            return requiresQuotes ? $"\"{value.Replace("\"", "\"\"")}\"" : value;
+        // ----- Set -----
+
+        // ----- Get -----
+
+        private static FileInfo[] GetExcelFiles(DirectoryInfo directory)
+        {
+            FileInfo[] files = directory.GetFiles("*.xlsx", SearchOption.AllDirectories);
+            return Array.FindAll(files, file => !file.Name.StartsWith("~$", StringComparison.Ordinal));
+        }
+
+        // ----- Main -----
+
+        public void ValidateProcess_DataTable_All()
+        {
+            sbProgress.Clear();
+            string excelAbs = AbsPathFromAsset(ExcelAssetPath);
+            var di = new DirectoryInfo(excelAbs);
+
+            if (!di.Exists)
+            {
+                EditorUtility.DisplayDialog("Path Error", $"Excel folder not found:\n{excelAbs}\n\n(확인: {ExcelAssetPath})", "OK");
+                return;
+            }
+
+            int errorCount = 0;
+            int warningCount = 0;
+            FileInfo[] files = GetExcelFiles(di);
+
+            foreach (var file in files)
+            {
+                DataTableValidationResult validation = ValidateFile(file.FullName);
+                AppendValidationResult(validation);
+                errorCount += validation.ErrorCount;
+                warningCount += validation.WarningCount;
+            }
+
+            if (files.Length == 0)
+                sbProgress.AppendLine("Excel 파일이 없습니다.");
+
+            Repaint();
+            EditorUtility.DisplayDialog("데이터 테이블 검증", $"파일 {files.Length}개\n오류 {errorCount}개\n경고 {warningCount}개\n\n상세 내용은 변환 창과 Console을 확인해주세요.", "OK");
+        }
+
+        public void ConvertProcess_DataTable_All()
+        {
+            sbSuccess.Clear();
+            sbFail.Clear();
+            sbProgress.Clear();
+            sbSuccess.AppendLine("# File List #");
+
+            string excelAbs = AbsPathFromAsset(ExcelAssetPath);
+            string csvAbs = AbsPathFromAsset(CsvOutAssetPath);
+
+            var di = new DirectoryInfo(excelAbs);
+            if (!di.Exists)
+            {
+                EditorUtility.DisplayDialog("Path Error",
+                    $"Excel folder not found:\n{excelAbs}\n\n(확인: {ExcelAssetPath})", "OK");
+                return;
+            }
+
+            foreach (var file in GetExcelFiles(di))
+            {
+                ConvertToFile(file.FullName, csvAbs);
+                Debug.Log("File.Name : " + file.Name);
+            }
+
+            EditorUtility.DisplayDialog("Data Convert & Save Success.", sbSuccess.ToString(), "OK");
+            if (sbFail.Length != 0)
+                EditorUtility.DisplayDialog("Data Convert Fail", sbFail.ToString(), "OK");
+
+            AssetDatabase.Refresh();
+        }
+
+        public void ConvertProcess_DataTable_All_TSV()
+        {
+            sbSuccess.Clear();
+            sbFail.Clear();
+            sbProgress.Clear();
+            sbSuccess.AppendLine("# TSV File List #");
+
+            string excelAbs = AbsPathFromAsset(ExcelAssetPath);
+            string tsvAbs = AbsPathFromAsset(TsvOutAssetPath);
+
+            var di = new DirectoryInfo(excelAbs);
+            if (!di.Exists)
+            {
+                EditorUtility.DisplayDialog("Path Error",
+                    $"Excel folder not found:\n{excelAbs}\n\n(확인: {ExcelAssetPath})", "OK");
+                return;
+            }
+
+            foreach (var file in GetExcelFiles(di))
+                ConvertToFileTSV(file.FullName, tsvAbs);
+
+            EditorUtility.DisplayDialog("TSV Convert & Save Success.", sbSuccess.ToString(), "OK");
+            if (sbFail.Length != 0)
+                EditorUtility.DisplayDialog("TSV Convert Fail", sbFail.ToString(), "OK");
+
+            AssetDatabase.Refresh();
         }
 
         [MenuItem("MirinesStudio/Convert All DataTable")]
@@ -140,96 +233,20 @@ namespace MirinesStudio
             GUILayout.FlexibleSpace();
         }
 
-        // ----- Main -----
+        // ----- Logic -----
 
-        public void ValidateProcess_DataTable_All()
+        // 절대 경로 변환 헬퍼 (Assets → OS 절대 경로)
+        private static string AbsPathFromAsset(string assetPath)
+            => Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
+
+        private static string EscapeCsv(string value)
         {
-            sbProgress.Clear();
-            string excelAbs = AbsPathFromAsset(ExcelAssetPath);
-            var di = new DirectoryInfo(excelAbs);
+            if (string.IsNullOrEmpty(value))
+                return string.Empty;
 
-            if (!di.Exists)
-            {
-                EditorUtility.DisplayDialog("Path Error", $"Excel folder not found:\n{excelAbs}\n\n(확인: {ExcelAssetPath})", "OK");
-                return;
-            }
-
-            int errorCount = 0;
-            int warningCount = 0;
-            FileInfo[] files = GetExcelFiles(di);
-
-            foreach (var file in files)
-            {
-                DataTableValidationResult validation = ValidateFile(file.FullName);
-                AppendValidationResult(validation);
-                errorCount += validation.ErrorCount;
-                warningCount += validation.WarningCount;
-            }
-
-            if (files.Length == 0)
-                sbProgress.AppendLine("Excel 파일이 없습니다.");
-
-            Repaint();
-            EditorUtility.DisplayDialog("데이터 테이블 검증", $"파일 {files.Length}개\n오류 {errorCount}개\n경고 {warningCount}개\n\n상세 내용은 변환 창과 Console을 확인해주세요.", "OK");
-        }
-
-        public void ConvertProcess_DataTable_All()
-        {
-            sbSuccess.Clear();
-            sbFail.Clear();
-            sbProgress.Clear();
-            sbSuccess.AppendLine("# File List #");
-
-            string excelAbs = AbsPathFromAsset(ExcelAssetPath);
-            string csvAbs = AbsPathFromAsset(CsvOutAssetPath);
-
-            var di = new DirectoryInfo(excelAbs);
-            if (!di.Exists)
-            {
-                EditorUtility.DisplayDialog("Path Error",
-                    $"Excel folder not found:\n{excelAbs}\n\n(확인: {ExcelAssetPath})", "OK");
-                return;
-            }
-
-            foreach (var file in GetExcelFiles(di))
-            {
-                ConvertToFile(file.FullName, csvAbs);
-                Debug.Log("File.Name : " + file.Name);
-            }
-
-            EditorUtility.DisplayDialog("Data Convert & Save Success.", sbSuccess.ToString(), "OK");
-            if (sbFail.Length != 0)
-                EditorUtility.DisplayDialog("Data Convert Fail", sbFail.ToString(), "OK");
-
-            AssetDatabase.Refresh();
-        }
-
-        public void ConvertProcess_DataTable_All_TSV()
-        {
-            sbSuccess.Clear();
-            sbFail.Clear();
-            sbProgress.Clear();
-            sbSuccess.AppendLine("# TSV File List #");
-
-            string excelAbs = AbsPathFromAsset(ExcelAssetPath);
-            string tsvAbs = AbsPathFromAsset(TsvOutAssetPath);
-
-            var di = new DirectoryInfo(excelAbs);
-            if (!di.Exists)
-            {
-                EditorUtility.DisplayDialog("Path Error",
-                    $"Excel folder not found:\n{excelAbs}\n\n(확인: {ExcelAssetPath})", "OK");
-                return;
-            }
-
-            foreach (var file in GetExcelFiles(di))
-                ConvertToFileTSV(file.FullName, tsvAbs);
-
-            EditorUtility.DisplayDialog("TSV Convert & Save Success.", sbSuccess.ToString(), "OK");
-            if (sbFail.Length != 0)
-                EditorUtility.DisplayDialog("TSV Convert Fail", sbFail.ToString(), "OK");
-
-            AssetDatabase.Refresh();
+            value = value.Replace("\r\n", "\\n").Replace("\r", "\\n").Replace("\n", "\\n");
+            bool requiresQuotes = value.IndexOf(',') >= 0 || value.IndexOf('"') >= 0;
+            return requiresQuotes ? $"\"{value.Replace("\"", "\"\"")}\"" : value;
         }
 
         // 기존: Application.dataPath + "/DataTable/Excel" 방식 → 절대경로 직접 전달
@@ -369,12 +386,6 @@ namespace MirinesStudio
             {
                 sbFail.Append(e.Message + "\n");
             }
-        }
-
-        private static FileInfo[] GetExcelFiles(DirectoryInfo directory)
-        {
-            FileInfo[] files = directory.GetFiles("*.xlsx", SearchOption.AllDirectories);
-            return Array.FindAll(files, file => !file.Name.StartsWith("~$", StringComparison.Ordinal));
         }
 
         private DataTableValidationResult ValidateFile(string absFilePath, int startRow = 2)

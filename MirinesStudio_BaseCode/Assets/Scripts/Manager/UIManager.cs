@@ -147,70 +147,36 @@ namespace MirinesStudio
             popupStack.Clear();
         }
 
-        private void ReleaseUI(UIType key)
+        private void WireOpenCloseCallbacks(UIBase openUI, Action openAfter, Action closeAfter)
         {
-            UIBase ui = dicUI[key];
-            if (ui != null)
+            openUI.callOpenAfter = () =>
             {
-                ui.callOpenAfter = null;
-                ui.callCloseAfter = null;
-            }
-#if ADDRESSABLES
-            if (dicInstHandle.TryGetValue(key, out var handle))
+                openAfter?.Invoke();
+            };
+
+            openUI.callCloseAfter = () =>
             {
-                if (handle.IsValid())
-                    Addressables.ReleaseInstance(handle);
-                dicInstHandle.Remove(key);
-            }
-            else
-#endif
-            if (ui != null)
-                Destroy(ui.gameObject);
-            dicUI.Remove(key);
+                openUIList.Remove(openUI);
+
+                if (openUI is UIPopupBase popup)
+                    popupStack.Remove(popup);
+
+                closeAfter?.Invoke();
+                RefreshPopupSortingOrder();
+
+                // 닫힐 때 인스턴스 파기 정책이 있다면 여기에서 ReleaseInstance까지 처리
+                // if (dicInstHandle.TryGetValue(openUI.UIType, out var handle) && handle.IsValid())
+                // {
+                //     Addressables.ReleaseInstance(handle);
+                //     dicInstHandle.Remove(openUI.UIType);
+                //     dicUI.Remove(openUI.UIType);
+                // }
+            };
         }
 
         // ----- Get -----
 
         public Camera GetMainCam() => mainCam;
-
-#if UNITY_EDITOR && SHOW_LOG
-        internal void AppendDebugInfo(System.Text.StringBuilder text)
-        {
-            bool blocked = GlobalRoot != null && GlobalRoot.IsTransitioning;
-            UIPopupBase backTarget = null;
-            for (int i = popupStack.Count - 1; i >= 0; i--)
-            {
-                UIPopupBase popup = popupStack[i];
-                if (popup == null || !popup.gameObject.activeInHierarchy)
-                    continue;
-                if (backTarget == null)
-                    backTarget = popup;
-                if (popup.sortOrder == Canvas_SortOrder.GLOBAL)
-                {
-                    backTarget = popup;
-                    break;
-                }
-            }
-
-            text.AppendLine(blocked ? "BACK: blocked (scene transition)" : backTarget != null ? $"BACK: {backTarget.UIType}" : "BACK: none");
-            text.AppendLine("Open UI (oldest first)");
-            int count = 0;
-            foreach (UIBase ui in openUIList)
-            {
-                if (ui == null || !ui.gameObject.activeInHierarchy)
-                    continue;
-                text.Append(ui.sortOrder == Canvas_SortOrder.GLOBAL ? "[Global] " : "[Scene] ").Append(ui.UIType);
-                if (!blocked && ui == backTarget)
-                    text.Append("  < BACK");
-                if (ui.IsClosing)
-                    text.Append("  (closing)");
-                text.AppendLine();
-                count++;
-            }
-            if (count == 0)
-                text.AppendLine("(none)");
-        }
-#endif
 
         public UIBase GetUI(UIType type)
         {
@@ -317,8 +283,6 @@ namespace MirinesStudio
             return openUI as T;
         }
 
-        // ----- Logic -----
-
         public bool TryHandleBack()
         {
             if (GlobalRoot != null && GlobalRoot.IsTransitioning)
@@ -348,6 +312,8 @@ namespace MirinesStudio
             return false;
         }
 
+        // ----- Logic -----
+
         private void RegisterOpenUI(UIBase openUI)
         {
             openUIList.Remove(openUI);
@@ -358,33 +324,6 @@ namespace MirinesStudio
 
             popupStack.Remove(popup);
             popupStack.Add(popup);
-        }
-
-        private void WireOpenCloseCallbacks(UIBase openUI, Action openAfter, Action closeAfter)
-        {
-            openUI.callOpenAfter = () =>
-            {
-                openAfter?.Invoke();
-            };
-
-            openUI.callCloseAfter = () =>
-            {
-                openUIList.Remove(openUI);
-
-                if (openUI is UIPopupBase popup)
-                    popupStack.Remove(popup);
-
-                closeAfter?.Invoke();
-                RefreshPopupSortingOrder();
-
-                // 닫힐 때 인스턴스 파기 정책이 있다면 여기에서 ReleaseInstance까지 처리
-                // if (dicInstHandle.TryGetValue(openUI.UIType, out var handle) && handle.IsValid())
-                // {
-                //     Addressables.ReleaseInstance(handle);
-                //     dicInstHandle.Remove(openUI.UIType);
-                //     dicUI.Remove(openUI.UIType);
-                // }
-            };
         }
 
 #if ADDRESSABLES
@@ -582,5 +521,66 @@ namespace MirinesStudio
                 }
             }
         }
+
+        private void ReleaseUI(UIType key)
+        {
+            UIBase ui = dicUI[key];
+            if (ui != null)
+            {
+                ui.callOpenAfter = null;
+                ui.callCloseAfter = null;
+            }
+#if ADDRESSABLES
+            if (dicInstHandle.TryGetValue(key, out var handle))
+            {
+                if (handle.IsValid())
+                    Addressables.ReleaseInstance(handle);
+                dicInstHandle.Remove(key);
+            }
+            else
+#endif
+            if (ui != null)
+                Destroy(ui.gameObject);
+            dicUI.Remove(key);
+        }
+
+#if UNITY_EDITOR && SHOW_LOG
+        internal void AppendDebugInfo(System.Text.StringBuilder text)
+        {
+            bool blocked = GlobalRoot != null && GlobalRoot.IsTransitioning;
+            UIPopupBase backTarget = null;
+            for (int i = popupStack.Count - 1; i >= 0; i--)
+            {
+                UIPopupBase popup = popupStack[i];
+                if (popup == null || !popup.gameObject.activeInHierarchy)
+                    continue;
+                if (backTarget == null)
+                    backTarget = popup;
+                if (popup.sortOrder == Canvas_SortOrder.GLOBAL)
+                {
+                    backTarget = popup;
+                    break;
+                }
+            }
+
+            text.AppendLine(blocked ? "BACK: blocked (scene transition)" : backTarget != null ? $"BACK: {backTarget.UIType}" : "BACK: none");
+            text.AppendLine("Open UI (oldest first)");
+            int count = 0;
+            foreach (UIBase ui in openUIList)
+            {
+                if (ui == null || !ui.gameObject.activeInHierarchy)
+                    continue;
+                text.Append(ui.sortOrder == Canvas_SortOrder.GLOBAL ? "[Global] " : "[Scene] ").Append(ui.UIType);
+                if (!blocked && ui == backTarget)
+                    text.Append("  < BACK");
+                if (ui.IsClosing)
+                    text.Append("  (closing)");
+                text.AppendLine();
+                count++;
+            }
+            if (count == 0)
+                text.AppendLine("(none)");
+        }
+#endif
     }
 }

@@ -49,27 +49,23 @@ namespace MirinesStudio
 
         public void SetTargetProgress(float target) => targetProgress = Mathf.Clamp01(target);
 
-        public void StartTargetSceneSync()
-        {
-            StopTargetSceneSync();
-            loadingBarCancellation = new CancellationTokenSource();
-            SyncLoadingBarAsync(loadingBarCancellation.Token).Forget();
-        }
-
-        public void StopTargetSceneSync()
-        {
-            if (loadingBarCancellation == null)
-                return;
-
-            loadingBarCancellation.Cancel();
-            loadingBarCancellation.Dispose();
-            loadingBarCancellation = null;
-            currentProgress = 1f;
-            OnProgressChanged?.Invoke(currentProgress);
-            OnLoadingUISetActive?.Invoke(false);
-        }
-
         // ----- Get -----
+
+        private static SceneContext FindSceneContext(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
+                return null;
+
+            GameObject[] roots = scene.GetRootGameObjects();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                SceneContext context = roots[i].GetComponentInChildren<SceneContext>(true);
+                if (context != null)
+                    return context;
+            }
+
+            return null;
+        }
 
         // ----- Main -----
 
@@ -236,20 +232,24 @@ namespace MirinesStudio
             }
         }
 
-        private static SceneContext FindSceneContext(Scene scene)
+        public void StartTargetSceneSync()
         {
-            if (!scene.IsValid() || !scene.isLoaded)
-                return null;
+            StopTargetSceneSync();
+            loadingBarCancellation = new CancellationTokenSource();
+            SyncLoadingBarAsync(loadingBarCancellation.Token).Forget();
+        }
 
-            GameObject[] roots = scene.GetRootGameObjects();
-            for (int i = 0; i < roots.Length; i++)
-            {
-                SceneContext context = roots[i].GetComponentInChildren<SceneContext>(true);
-                if (context != null)
-                    return context;
-            }
+        public void StopTargetSceneSync()
+        {
+            if (loadingBarCancellation == null)
+                return;
 
-            return null;
+            loadingBarCancellation.Cancel();
+            loadingBarCancellation.Dispose();
+            loadingBarCancellation = null;
+            currentProgress = 1f;
+            OnProgressChanged?.Invoke(currentProgress);
+            OnLoadingUISetActive?.Invoke(false);
         }
     }
 }

@@ -30,16 +30,6 @@ namespace MirinesStudio
             base.Init();
         }
 
-        // ----- Set -----
-
-        // ----- Get -----
-
-        public LocalizationMetaData GetLocalizationMetaData(string key) => dicLocalizationMetaData.ContainsKey(key) ? dicLocalizationMetaData[key] : null;
-
-        // ----- Main -----
-
-        // ----- Logic -----
-
         public void LoadDB()
         {
             for (TableMetaDataType type = TableMetaDataType.None; type < TableMetaDataType.Count; type++)
@@ -54,14 +44,7 @@ namespace MirinesStudio
             }
         }
 
-        private bool IsCheckNoneSetupDataType(TableMetaDataType type)
-        {
-            return type switch
-            {
-                TableMetaDataType.None => true,
-                _ => false,
-            };
-        }
+        // ----- Set -----
 
         private void SetDataDB(TableMetaDataType type, TextAsset data)
         {
@@ -82,5 +65,23 @@ namespace MirinesStudio
 
             MSLog.Log($"{type} Set DB");
         }
+
+        // ----- Get -----
+
+        public LocalizationMetaData GetLocalizationMetaData(string key) => dicLocalizationMetaData.ContainsKey(key) ? dicLocalizationMetaData[key] : null;
+
+        // ----- Main -----
+
+        // ----- Logic -----
+
+        private bool IsCheckNoneSetupDataType(TableMetaDataType type)
+        {
+            return type switch
+            {
+                TableMetaDataType.None => true,
+                _ => false,
+            };
+        }
+
     }
 }

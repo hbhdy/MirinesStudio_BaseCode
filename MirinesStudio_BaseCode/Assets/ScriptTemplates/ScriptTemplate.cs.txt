@@ -1,0 +1,19 @@
+using UnityEngine;
+
+namespace MirinesStudio
+{
+	public class ScriptTemplate : MonoBehaviour
+	{
+		// ----- Param -----
+
+		// ----- Init -----
+
+		// ----- Set -----
+
+		// ----- Get -----
+
+		// ----- Main -----
+
+		// ----- Logic -----
+	}
+}

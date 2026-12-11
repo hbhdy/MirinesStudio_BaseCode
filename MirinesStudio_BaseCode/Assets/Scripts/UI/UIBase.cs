@@ -74,6 +74,27 @@ namespace MirinesStudio
             baseCanvas = GetComponent<Canvas>();
         }
 
+
+        // ----- Set -----
+
+        private void SetAnimCompleteCallback(DOTweenAnimation anim, UnityAction callback)
+        {
+            if (anim.onComplete != null)
+            {
+                anim.onComplete.RemoveAllListeners();
+                anim.onComplete.AddListener(callback);
+            }
+        }
+
+        // ----- Get -----
+
+        public Canvas GetCanvas()
+        {
+            return baseCanvas;
+        }
+
+        // ----- Main -----
+
         public virtual void OpenUI()
         {
             IsClosing = false;
@@ -108,24 +129,6 @@ namespace MirinesStudio
             }
         }
 
-        private void OnAnimation(string id, UnityAction callback = null)
-        {
-            if (openCloseAnim != null)
-            {
-                for (int i = 0; i < openCloseAnim.Length; ++i)
-                {
-                    if (openCloseAnim[i].id == id)
-                    {
-                        if (callback != null)
-                            SetAnimCompleteCallback(openCloseAnim[i], callback);
-                        openCloseAnim[i].DOPlayById(id);
-                        return;
-                    }
-                }
-            }
-            callback?.Invoke();
-        }
-
         public void DoRestartAnimation(string id)
         {
             if (openCloseAnim != null)
@@ -150,13 +153,24 @@ namespace MirinesStudio
             }
         }
 
-        private void SetAnimCompleteCallback(DOTweenAnimation anim, UnityAction callback)
+        // ----- Logic -----
+
+        private void OnAnimation(string id, UnityAction callback = null)
         {
-            if (anim.onComplete != null)
+            if (openCloseAnim != null)
             {
-                anim.onComplete.RemoveAllListeners();
-                anim.onComplete.AddListener(callback);
+                for (int i = 0; i < openCloseAnim.Length; ++i)
+                {
+                    if (openCloseAnim[i].id == id)
+                    {
+                        if (callback != null)
+                            SetAnimCompleteCallback(openCloseAnim[i], callback);
+                        openCloseAnim[i].DOPlayById(id);
+                        return;
+                    }
+                }
             }
+            callback?.Invoke();
         }
 
         public virtual void CallOpenAfter()
@@ -176,14 +190,6 @@ namespace MirinesStudio
             gameObject.SetActive(false);
             callCloseAfter?.Invoke();
             callCloseAfter = null;
-        }
-
-
-        // ----- Get -----
-
-        public Canvas GetCanvas()
-        {
-            return baseCanvas;
         }
     }
 }

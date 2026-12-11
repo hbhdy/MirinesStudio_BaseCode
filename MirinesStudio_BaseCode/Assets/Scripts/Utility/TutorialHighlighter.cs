@@ -20,7 +20,42 @@ namespace MirinesStudio
         private bool isHighlighting;
         private readonly Vector3[] worldCorners = new Vector3[4];
 
+        // ----- Init -----
+
         // ----- Set -----
+
+        private void SetRect(RectTransform rt, Vector2 center, Vector2 size)
+        {
+            rt.anchorMin = rt.anchorMax = overlay.pivot;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = center;
+            rt.sizeDelta = size;
+        }
+
+        // ----- Get -----
+
+        private static Camera GetCanvasCamera(RectTransform target)
+        {
+            Canvas canvas = target.GetComponentInParent<Canvas>();
+            if (canvas == null)
+                return null;
+            Canvas rootCanvas = canvas.rootCanvas;
+            return rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : rootCanvas.worldCamera;
+        }
+
+        // ----- Main -----
+
+        private void LateUpdate()
+        {
+            if (!isHighlighting)
+                return;
+            if (_target == null || !_target.gameObject.activeInHierarchy)
+            {
+                Hide();
+                return;
+            }
+            UpdateHighlight();
+        }
 
         public void Highlight(RectTransform t) => Highlight(t, null);
 
@@ -46,20 +81,6 @@ namespace MirinesStudio
             isHighlighting = false;
             _target = null;
             overlay.gameObject.SetActive(false);
-        }
-
-        // ----- Main -----
-
-        private void LateUpdate()
-        {
-            if (!isHighlighting)
-                return;
-            if (_target == null || !_target.gameObject.activeInHierarchy)
-            {
-                Hide();
-                return;
-            }
-            UpdateHighlight();
         }
 
         // ----- Logic -----
@@ -95,21 +116,5 @@ namespace MirinesStudio
                 SetRect(highlightFrame, (localMin + localMax) * 0.5f, localMax - localMin);
         }
 
-        private static Camera GetCanvasCamera(RectTransform target)
-        {
-            Canvas canvas = target.GetComponentInParent<Canvas>();
-            if (canvas == null)
-                return null;
-            Canvas rootCanvas = canvas.rootCanvas;
-            return rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : rootCanvas.worldCamera;
-        }
-
-        private void SetRect(RectTransform rt, Vector2 center, Vector2 size)
-        {
-            rt.anchorMin = rt.anchorMax = overlay.pivot;
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = center;
-            rt.sizeDelta = size;
-        }
     }
 }

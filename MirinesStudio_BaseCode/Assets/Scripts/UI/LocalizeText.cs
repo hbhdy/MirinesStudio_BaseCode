@@ -42,8 +42,6 @@ namespace MirinesStudio
             subscribed = false;
         }
 
-        // ----- Set -----
-
         private void OnCoreStateChanged(GameCoreState state)
         {
             if (state == GameCoreState.Ready)
@@ -65,6 +63,8 @@ namespace MirinesStudio
             Refresh();
         }
 
+        // ----- Set -----
+
         private void SetText(string key)
         {
             if (GameCore.Instance != null)
@@ -72,15 +72,15 @@ namespace MirinesStudio
         }
 
 
+        // ----- Get -----
+
+        // ----- Main -----
+
         private void Refresh()
         {
             if (!string.IsNullOrEmpty(key))
                 SetText(key);
         }
-
-        // ----- Get -----
-
-        // ----- Main -----
 
         // ----- Logic -----
 

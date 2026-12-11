@@ -99,8 +99,6 @@ namespace MirinesStudio
 
         // ----- Main -----
 
-        // ----- Logic -----
-
         public void OnPointerDown(PointerEventData eventData)
         {
             if (!IsInteractable())
@@ -146,6 +144,8 @@ namespace MirinesStudio
             clickSeq.Append(target.DOScale(baseScale * popScale, popDuration).SetEase(popEase));
             clickSeq.Append(target.DOScale(baseScale, popDuration).SetEase(releaseEase));
         }
+
+        // ----- Logic -----
 
         private void PlayScale(Vector3 to, float duration, Ease ease)
         {

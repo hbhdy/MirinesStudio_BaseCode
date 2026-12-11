@@ -29,8 +29,6 @@ namespace MirinesStudio
             base.Init();
         }
 
-        // ----- Set -----
-
         private void SetLanguage()
         {
             int curLanguageIndex = 0;
@@ -52,6 +50,8 @@ namespace MirinesStudio
             //en, kr,
             CurLanguage = (Language)curLanguageIndex;
         }
+
+        // ----- Set -----
 
         public void ChangeLanguage(Language language)
         {
@@ -85,6 +85,10 @@ namespace MirinesStudio
             return $"'{key}' Not Found !";
         }
 
+        // ----- Main -----
+
+        // ----- Logic -----
+
         private string ConvertCommaAndSlash(string text)
         {
             string value = text;
@@ -93,9 +97,5 @@ namespace MirinesStudio
 
             return UtilFunction.ReplaceNewLine(value);
         }
-
-        // ----- Main -----
-
-        // ----- Logic -----
     }
 }

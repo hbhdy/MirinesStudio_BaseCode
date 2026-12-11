@@ -91,38 +91,6 @@ namespace MirinesStudio
 
         // ----- Set -----
 
-        private Dictionary<SoundDataType, AudioClip> BuildSoundData()
-        {
-            var soundData = new Dictionary<SoundDataType, AudioClip>();
-            if (sfxEntries == null)
-                return soundData;
-
-            for (int i = 0; i < sfxEntries.Count; i++)
-            {
-                SoundEntry entry = sfxEntries[i];
-                if (entry == null || entry.type == SoundDataType.None || !System.Enum.IsDefined(typeof(SoundDataType), entry.type))
-                {
-                    Debug.LogWarning($"SFX entry [{i}] has no valid sound type. Entry skipped.", this);
-                    continue;
-                }
-                if (entry.clip == null)
-                {
-                    Debug.LogWarning($"SFX entry [{i}] ({entry.type}) has no clip. Entry skipped.", this);
-                    continue;
-                }
-                if (!soundData.TryAdd(entry.type, entry.clip))
-                    Debug.LogWarning($"SFX entry [{i}] duplicates {entry.type}. First valid entry is used.", this);
-            }
-            return soundData;
-        }
-
-#if UNITY_EDITOR
-        private void OnValidate()
-        {
-            BuildSoundData();
-        }
-#endif
-
         public void ApplyFromStatic()
         {
             MuteBGM = !StaticGameData.OnBGM;
@@ -328,5 +296,37 @@ namespace MirinesStudio
             resumeBgmAfterAd = false;
             UpdateAudioMutes();
         }
+
+        private Dictionary<SoundDataType, AudioClip> BuildSoundData()
+        {
+            var soundData = new Dictionary<SoundDataType, AudioClip>();
+            if (sfxEntries == null)
+                return soundData;
+
+            for (int i = 0; i < sfxEntries.Count; i++)
+            {
+                SoundEntry entry = sfxEntries[i];
+                if (entry == null || entry.type == SoundDataType.None || !System.Enum.IsDefined(typeof(SoundDataType), entry.type))
+                {
+                    Debug.LogWarning($"SFX entry [{i}] has no valid sound type. Entry skipped.", this);
+                    continue;
+                }
+                if (entry.clip == null)
+                {
+                    Debug.LogWarning($"SFX entry [{i}] ({entry.type}) has no clip. Entry skipped.", this);
+                    continue;
+                }
+                if (!soundData.TryAdd(entry.type, entry.clip))
+                    Debug.LogWarning($"SFX entry [{i}] duplicates {entry.type}. First valid entry is used.", this);
+            }
+            return soundData;
+        }
+
+#if UNITY_EDITOR
+        private void OnValidate()
+        {
+            BuildSoundData();
+        }
+#endif
     }
 }
